@@ -1,47 +1,46 @@
 ﻿using OpenCvSharp;
 
-const string usage = "Usage: <path-to-file>";
-
-if (args.Length != 1)
+static void ProcessOne(string inputPath, QRCodeDetector detector)
 {
-    Console.WriteLine(usage);
-    Environment.ExitCode = 2;
-    return;
-}
-
-var inputPath = args[0];
-if (!File.Exists(inputPath))
-{
-    Environment.ExitCode = 1;
-    return;
-}
-
-try
-{
-    using var img = Cv2.ImRead(inputPath);
-    if (img.Empty())
+    try
     {
-        Console.Error.WriteLine("Failed to load image.");
-        Environment.ExitCode = 3;
-        return;
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"ERR File not found: {inputPath}");
+            return;
+        }
+
+        using var img = Cv2.ImRead(inputPath);
+        if (img.Empty())
+        {
+            Console.Error.WriteLine($"ERR Failed to load image: {inputPath}");
+            return;
+        }
+
+        var decoded = detector.DetectAndDecode(img, out _);
+        
+        if (!string.IsNullOrEmpty(decoded))
+            Console.WriteLine(decoded);
+        else
+            Console.Error.WriteLine("No QR code found.");
     }
-
-    using var detector = new QRCodeDetector();
-
-    var decoded = detector.DetectAndDecode(img, out _);
-
-    if (!string.IsNullOrEmpty(decoded))
+    catch (Exception ex)
     {
-        Console.WriteLine(decoded);
-        Environment.ExitCode = 0;
-        return;
+        Console.Error.WriteLine($"ERR {ex.Message}");
     }
+}
 
-    Console.Error.WriteLine("No valid QR code found.");
-    Environment.ExitCode = 3;
-}
-catch (Exception ex)
+using var detector = new QRCodeDetector();
+
+while (Console.ReadLine() is { } line)
 {
-    Console.Error.WriteLine($"QR validation error: {ex.Message}");
-    Environment.ExitCode = 3;
+    var path = line.Trim();
+    if (path.Length == 0)
+        continue;
+
+    ProcessOne(path, detector);
+    Console.Out.Flush();
+    Console.Error.Flush();
 }
+
+Environment.ExitCode = 0;
