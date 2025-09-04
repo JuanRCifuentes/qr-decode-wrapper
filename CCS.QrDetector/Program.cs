@@ -1,5 +1,21 @@
 ﻿using OpenCvSharp;
 
+using var detector = new QRCodeDetector();
+
+while (Console.ReadLine() is { } line)
+{
+    var path = line.Trim();
+    if (path.Length == 0)
+        continue;
+
+    ProcessOne(path, detector);
+    Console.Out.Flush();
+    Console.Error.Flush();
+}
+
+Environment.ExitCode = 0;
+return;
+
 static void ProcessOne(string inputPath, QRCodeDetector detector)
 {
     try
@@ -29,18 +45,3 @@ static void ProcessOne(string inputPath, QRCodeDetector detector)
         Console.Error.WriteLine($"ERR {ex.Message}");
     }
 }
-
-using var detector = new QRCodeDetector();
-
-while (Console.ReadLine() is { } line)
-{
-    var path = line.Trim();
-    if (path.Length == 0)
-        continue;
-
-    ProcessOne(path, detector);
-    Console.Out.Flush();
-    Console.Error.Flush();
-}
-
-Environment.ExitCode = 0;
